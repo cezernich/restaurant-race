@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🏁 The Great Restaurant Race 🏁</title>
+<meta property="og:title" content="🏁 The Great Restaurant Race">
+<meta property="og:description" content="Four restaurants. Three laps. One photo finish. Tap to watch the chaos.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#2a4b82,#152744 60%,#0e1b31 100%);
+    color:#fff; overflow-x:hidden; min-height:100%;
+    display:flex; flex-direction:column; align-items:center;
+    padding:14px 12px 44px;
+  }
+  h1 { font-size:clamp(20px,5.6vw,36px); text-align:center; letter-spacing:.5px;
+    text-shadow:0 2px 8px rgba(0,0,0,.45); margin-bottom:2px; }
+  .sub { opacity:.8; font-size:13px; text-align:center; margin-bottom:12px; }
+
+  .commentary {
+    min-height:52px; font-size:clamp(15px,4.4vw,22px); font-weight:700; text-align:center;
+    padding:8px 14px; margin-bottom:14px; max-width:640px;
+    background:rgba(0,0,0,.30); border-radius:14px; line-height:1.25; width:100%;
+    transition:transform .15s ease;
+  }
+  .commentary.pop { transform:scale(1.06); }
+
+  /* ---- OVAL TRACK ---- */
+  .oval-wrap {
+    position:relative; width:min(680px,94vw); aspect-ratio:1.55/1; margin:0 auto;
+  }
+  .oval-ring {
+    position:absolute; inset:0; border-radius:50%;
+    border:38px solid #3a3f4b;
+    background:radial-gradient(closest-side,#2e6b3f,#245633);
+    box-shadow:0 12px 34px rgba(0,0,0,.45),
+               inset 0 0 0 2px rgba(255,255,255,.12),
+               inset 0 0 0 40px rgba(255,255,255,.03);
+  }
+  /* dashed lane guides */
+  .oval-ring::before {
+    content:""; position:absolute; inset:9px; border-radius:50%;
+    border:2px dashed rgba(255,255,255,.22);
+  }
+  .oval-ring::after {
+    content:""; position:absolute; inset:29px; border-radius:50%;
+    border:2px dashed rgba(255,255,255,.18);
+  }
+  .finish-bar {
+    position:absolute; top:3%; left:50%; transform:translateX(-50%);
+    width:18px; height:20%; z-index:3; border-radius:2px;
+    background:repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0/9px 9px;
+    box-shadow:0 0 0 2px rgba(0,0,0,.35);
+  }
+  .center-label {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    text-align:center; z-index:2; pointer-events:none;
+  }
+  .center-label .lap { font-size:clamp(16px,4.5vw,26px); font-weight:900; letter-spacing:1px;
+    text-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .center-label .flag { font-size:clamp(26px,8vw,46px); }
+
+  .racer {
+    position:absolute; left:50%; top:8%;
+    transform:translate(-50%,-50%); z-index:5; will-change:left,top;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .mascot { font-size:34px; line-height:1; filter:drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
+  .running .mascot { animation:bob .26s ease-in-out infinite alternate; }
+  @keyframes bob { from{transform:translateY(0) scale(1);} to{transform:translateY(-5px) scale(1.07);} }
+  .tripped .mascot { transform:rotate(85deg) translateY(5px); animation:none; }
+  .hurt .mascot { animation:limp .42s ease-in-out infinite; }
+  @keyframes limp { 0%,100%{transform:translateY(0) rotate(-7deg);} 50%{transform:translateY(-2px) rotate(7deg);} }
+  .name { font-size:10px; font-weight:800; white-space:nowrap; margin-top:2px;
+    padding:1px 6px; border-radius:8px; color:#12233f; }
+  .fx { position:absolute; top:-8px; font-size:24px; opacity:0; }
+  .fx.show { animation:fxpop 1.5s ease forwards; }
+  @keyframes fxpop { 0%{opacity:0; transform:translateY(4px) scale(.4);}
+    20%{opacity:1; transform:translateY(-12px) scale(1.25);}
+    100%{opacity:0; transform:translateY(-30px) scale(1);} }
+
+  .startbtn {
+    margin:24px auto 0; display:block; border:none; cursor:pointer;
+    font-size:20px; font-weight:800; color:#12233f;
+    background:linear-gradient(180deg,#ffe98a,#ffcf3f); padding:16px 40px;
+    border-radius:40px; box-shadow:0 6px 0 #c99a13,0 10px 22px rgba(0,0,0,.35);
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .startbtn:active { transform:translateY(4px); box-shadow:0 2px 0 #c99a13,0 6px 12px rgba(0,0,0,.35); }
+  .startbtn:disabled { opacity:.5; cursor:default; }
+
+  .countdown {
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    font-size:clamp(90px,32vw,220px); font-weight:900; color:#fff;
+    text-shadow:0 6px 30px rgba(0,0,0,.5); z-index:50; pointer-events:none;
+  }
+  .countdown.show { display:flex; }
+  .countdown span { animation:cd .9s ease forwards; }
+  @keyframes cd { 0%{opacity:0; transform:scale(.3);} 30%{opacity:1; transform:scale(1);}
+    100%{opacity:0; transform:scale(1.6);} }
+
+  .winner {
+    text-align:center; margin-top:18px; font-size:clamp(18px,5vw,26px); font-weight:900;
+    opacity:0; transform:translateY(10px); transition:all .5s ease;
+    background:linear-gradient(90deg,#ffd86b,#ff8ac4,#8ad0ff);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .winner.show { opacity:1; transform:translateY(0); }
+
+  canvas#confetti { position:fixed; inset:0; pointer-events:none; z-index:40; }
+</style>
+</head>
+<body>
+  <h1>🏁 The Great Restaurant Race 🏁</h1>
+  <div class="sub">Four kitchens · three laps · one very messy finish</div>
+
+  <div class="commentary" id="commentary">Tap START to drop the flag 🏳️</div>
+
+  <div class="oval-wrap" id="wrap">
+    <div class="oval-ring"></div>
+    <div class="finish-bar"></div>
+    <div class="center-label" id="centerLabel"><span class="flag">🏁</span></div>
+    <!-- racers injected here -->
+  </div>
+
+  <button class="startbtn" id="startBtn">START RACE 🚦</button>
+  <div class="winner" id="winner"></div>
+
+  <div class="countdown" id="countdown"></div>
+  <canvas id="confetti"></canvas>
+
+<script>
+const LAPS = 3;
+// lane 0 = outer, lane 3 = inner. Gabby & Abbale share adjacent inner lanes for the tie.
+const RACERS = [
+  { id:"amazonico", name:"Amazonico",      emoji:"🥩", color:"#f0a072", lane:0 },
+  { id:"amsocial",  name:"American Social",emoji:"🍔", color:"#7cc2ee", lane:1 },
+  { id:"gabby",     name:"Call me Gabby",  emoji:"🍝", color:"#f5d24e", lane:2 },
+  { id:"abbale",    name:"Abbale",         emoji:"🧆", color:"#9fdd6a", lane:3 },
+];
+
+// Scripted progress 0..100 (=finish after LAPS laps). Interpolated linearly.
+// Suspense arc: Amazonico early lead -> fades -> AmSocial sprints to the front
+// -> Amazonico trips -> AmSocial cramps -> Gabby & Abbale surge to a dead-heat tie.
+const PATHS = {
+  amazonico:[[0,0],[4,20],[8,42],[12,52],[16,58],[20,64],[24,69],[31,74]],   // early leader, fades, trips
+  amsocial: [[0,0],[6,26],[12,48],[16,62],[18,72],[20,79],[22,82],[26,86],[31,90]], // sprints to lead, cramps
+  gabby:    [[0,0],[6,22],[12,45],[18,66],[22,80],[25,90],[28,100]],          // patient, then surges
+  abbale:   [[0,0],[6,23],[12,44],[18,65],[22,81],[25,91],[28,100]],          // patient, then surges
+};
+
+const EVENTS = [
+  { t:0,  text:"And they're OFF! 🏁", pop:true, act:()=>SFX.go() },
+  { t:4,  text:"🥩 Amazonico is COOKING — medium-rare and out to a huge lead!", pop:true, act:()=>SFX.whoosh() },
+  { t:10, text:"Amazonico still out front... but you can smell the pack closing in." },
+  { t:13, text:"Amazonico's getting overcooked — 🍔 American Social is FLYING up the outside!", act:()=>SFX.whoosh() },
+  { t:17, text:"AMERICAN SOCIAL HITS THE FRONT with everything on it — is this your winner?! 🍔", pop:true, act:()=>SFX.whoosh() },
+  { t:20, text:"DISASTER! 🥩 Amazonico slips on its own jus and FACE-PLANTS! 💥", pop:true,
+          act:()=>{ setState("amazonico","tripped"); fx("amazonico","💥"); SFX.trip(); } },
+  { t:21.5, act:()=>{ setState("amazonico","hurt"); } },
+  { t:22, text:"NO!! American Social pulls up with a CRAMP — too many loaded fries! 🤕", pop:true,
+          act:()=>{ setState("amsocial","hurt"); fx("amsocial","🤕"); SFX.cramp(); } },
+  { t:24, text:"🍝 Gabby & 🧆 Abbale have been slow-simmering this whole time — HERE THEY COME!" },
+  { t:26, text:"Noodle-to-chickpea down the final stretch — I can't split them! 😱", pop:true, act:()=>SFX.tick() },
+  { t:28, text:"📸 PHOTO FINISH... IT'S A TIE! Nobody's paying the check tonight! 🏆", pop:true, finish:true },
+];
+
+// ---- geometry ----
+const RXN = 0.455, RYN = 0.435; // outer-lane radii as fraction of wrap width/height
+function laneR(lane){ return { rx: RXN - lane*0.036, ry: RYN - lane*0.052 }; }
+function place(id, progress){
+  const r = RACERS.find(x=>x.id===id);
+  const { rx, ry } = laneR(r.lane);
+  const theta = (Math.min(progress,100)/100) * LAPS * 2 * Math.PI; // 0 at top, clockwise
+  const left = (0.5 + rx * Math.sin(theta)) * 100;
+  const top  = (0.5 - ry * Math.cos(theta)) * 100;
+  const el = els[id];
+  el.style.left = left + "%";
+  el.style.top  = top + "%";
+}
+
+// ---- build DOM ----
+const wrap = document.getElementById("wrap");
+const els = {};
+RACERS.forEach(r=>{
+  const el = document.createElement("div");
+  el.className = "racer running";
+  el.id = "racer-"+r.id;
+  el.innerHTML =
+    `<div class="fx" id="fx-${r.id}"></div>`+
+    `<div class="mascot">${r.emoji}</div>`+
+    `<div class="name" style="background:${r.color}">${r.name}</div>`;
+  wrap.appendChild(el);
+  els[r.id] = el;
+});
+
+function setState(id, cls){
+  const el = els[id];
+  el.classList.remove("running","tripped","hurt");
+  if (cls) el.classList.add(cls);
+}
+function fx(id, emoji){
+  const f = document.getElementById("fx-"+id);
+  f.textContent = emoji; f.classList.remove("show"); void f.offsetWidth; f.classList.add("show");
+}
+function interp(path, t){
+  if (t <= path[0][0]) return path[0][1];
+  for (let i=1;i<path.length;i++){
+    if (t <= path[i][0]){
+      const [t0,x0]=path[i-1],[t1,x1]=path[i];
+      return x0 + (x1-x0)*((t-t0)/(t1-t0));
+    }
+  }
+  return path[path.length-1][1];
+}
+
+RACERS.forEach(r=>place(r.id,0));
+
+const commentary  = document.getElementById("commentary");
+const startBtn    = document.getElementById("startBtn");
+const winnerEl    = document.getElementById("winner");
+const countdownEl = document.getElementById("countdown");
+const centerLabel = document.getElementById("centerLabel");
+
+function say(text, pop){
+  commentary.textContent = text;
+  if (pop){ commentary.classList.remove("pop"); void commentary.offsetWidth; commentary.classList.add("pop"); }
+}
+
+let raceRunning = false;
+startBtn.addEventListener("click", startCountdown);
+
+function startCountdown(){
+  if (raceRunning) return;
+  raceRunning = true;
+  SFX.unlock();
+  startBtn.disabled = true;
+  winnerEl.classList.remove("show");
+  RACERS.forEach(r=>{ setState(r.id,"running"); place(r.id,0); });
+  centerLabel.innerHTML = `<span class="flag">🏁</span>`;
+  say("Racers to the line...", false);
+  const seq = ["3","2","1","GO!"];
+  let i=0;
+  countdownEl.classList.add("show");
+  const tick=()=>{
+    countdownEl.innerHTML = `<span>${seq[i]}</span>`;
+    if (seq[i]!=="GO!") SFX.beep();
+    i++;
+    if (i<seq.length){ setTimeout(tick,900); }
+    else { setTimeout(()=>{ countdownEl.classList.remove("show"); runRace(); },600); }
+  };
+  tick();
+}
+
+function runRace(){
+  const start = performance.now();
+  const DURATION = 31;
+  let evIdx = 0;
+  let finished = false;
+
+  function frame(now){
+    const t = (now - start)/1000;
+
+    while (evIdx < EVENTS.length && t >= EVENTS[evIdx].t){
+      const e = EVENTS[evIdx];
+      if (e.text) say(e.text, e.pop);
+      if (e.act) e.act();
+      if (e.finish){ celebrate(); finished = true; }
+      evIdx++;
+    }
+
+    let leaderProg = 0;
+    RACERS.forEach(r=>{
+      const stop = finished && (r.id==="gabby"||r.id==="abbale");
+      const x = stop ? 100 : interp(PATHS[r.id], t);
+      leaderProg = Math.max(leaderProg, x);
+      place(r.id, x);
+    });
+
+    if (!finished){
+      const lap = Math.min(LAPS, Math.floor(leaderProg/100*LAPS)+1);
+      centerLabel.innerHTML = `<span class="lap">LAP ${lap}/${LAPS}</span>`;
+    }
+
+    if (!finished && t < DURATION){ requestAnimationFrame(frame); }
+    else if (finished){
+      setTimeout(()=>{ raceRunning=false; startBtn.disabled=false; startBtn.textContent="RACE AGAIN 🔁"; }, 900);
+    } else {
+      raceRunning=false; startBtn.disabled=false;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function celebrate(){
+  setState("gabby","running"); setState("abbale","running");
+  centerLabel.innerHTML = `<span class="flag">🏆</span>`;
+  winnerEl.textContent = "🏆 CO-CHAMPIONS: Call me Gabby 🍝 & Abbale 🧆 🏆";
+  winnerEl.classList.add("show");
+  fx("gabby","🏆"); fx("abbale","🏆");
+  SFX.fanfare();
+  confettiBurst();
+}
+
+// ---- sound effects (Web Audio, synthesized — no files) ----
+const SFX = (function(){
+  let ctx=null;
+  function ac(){ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(C) ctx=new C(); } return ctx; }
+  function unlock(){ const c=ac(); if(c && c.state==="suspended") c.resume(); }
+  // basic tone
+  function tone(freq,start,dur,type="sine",vol=0.25,slideTo){
+    const c=ac(); if(!c) return;
+    const t0=c.currentTime+start;
+    const o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.setValueAtTime(freq,t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }
+  function noise(start,dur,vol=0.3){
+    const c=ac(); if(!c) return;
+    const t0=c.currentTime+start;
+    const buf=c.createBuffer(1,c.sampleRate*dur,c.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+    const s=c.createBufferSource(); s.buffer=buf;
+    const g=c.createGain(); g.gain.value=vol;
+    const f=c.createBiquadFilter(); f.type="highpass"; f.frequency.value=800;
+    s.connect(f); f.connect(g); g.connect(c.destination);
+    s.start(t0);
+  }
+  return {
+    unlock,
+    beep(){ tone(660,0,0.18,"square",0.22); },
+    go(){ tone(990,0,0.4,"square",0.28); tone(1320,0.05,0.5,"square",0.22); },
+    whoosh(){ noise(0,0.35,0.22); tone(300,0,0.3,"sawtooth",0.12,900); },
+    trip(){ tone(400,0,0.15,"square",0.28,80); noise(0.12,0.25,0.35); tone(120,0.14,0.3,"sine",0.3); }, // slip + thud
+    cramp(){ // sad trombone
+      tone(392,0,0.28,"sawtooth",0.24,370);
+      tone(370,0.26,0.28,"sawtooth",0.24,349);
+      tone(349,0.52,0.28,"sawtooth",0.24,330);
+      tone(330,0.78,0.5,"sawtooth",0.24,294);
+    },
+    tick(){ tone(880,0,0.06,"square",0.18); tone(880,0.12,0.06,"square",0.18); },
+    fanfare(){
+      const n=[523,659,784,1047]; // C E G C
+      n.forEach((f,i)=>tone(f,i*0.13,0.5,"square",0.24));
+      tone(1319,0.55,0.7,"square",0.22);
+      noise(0.55,0.6,0.18); // crowd cheer wash
+    }
+  };
+})();
+
+// ---- confetti ----
+const cvs = document.getElementById("confetti");
+const ctx = cvs.getContext("2d");
+function sizeCanvas(){ cvs.width=innerWidth; cvs.height=innerHeight; }
+sizeCanvas(); addEventListener("resize", sizeCanvas);
+let parts=[];
+function confettiBurst(){
+  const colors=["#ffd86b","#ff8ac4","#8ad0ff","#8fd14f","#f0a072","#fff"];
+  for(let i=0;i<170;i++){
+    parts.push({
+      x:innerWidth/2+(Math.random()-.5)*220, y:innerHeight/3,
+      vx:(Math.random()-.5)*9, vy:Math.random()*-11-4,
+      s:6+Math.random()*7, c:colors[i%colors.length],
+      rot:Math.random()*6, vr:(Math.random()-.5)*.4, life:130+Math.random()*60
+    });
+  }
+  if (parts.length<=170) animateConfetti();
+}
+function animateConfetti(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  parts.forEach(p=>{
+    p.vy+=0.32; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life--;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); ctx.restore();
+  });
+  parts = parts.filter(p=>p.life>0 && p.y<cvs.height+40);
+  if (parts.length) requestAnimationFrame(animateConfetti);
+  else ctx.clearRect(0,0,cvs.width,cvs.height);
+}
+</script>
+</body>
+</html>
